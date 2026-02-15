@@ -9,3 +9,37 @@ Implement a stereo audio system such that:
 - backend (python) -> mqtt, qrcode for connecting the laptop and phone to same ip
 
 audio file -> in stereo file (is the input)
+
+┌─────────────────────────────────────────────────────────┐
+│                   LAPTOP (Control Server)               │
+│  ┌──────────────────────────────────────────────────┐  │
+│  │  Python Backend                                   │  │
+│  │  • MQTT Broker (Mosquitto)                       │  │
+│  │  • Audio File Processing (split stereo)          │  │
+│  │  • QR Code Generator (broker IP + session ID)    │  │
+│  │  • Sync Coordinator (timestamp-based)            │  │
+│  │  • Web Dashboard (optional - for control)        │  │
+│  └──────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────┘
+                         │
+                         │ MQTT Protocol
+                         │ (WiFi LAN)
+                         │
+         ┌───────────────┴───────────────┐
+         │                               │
+         ▼                               ▼
+┌─────────────────┐            ┌─────────────────┐
+│   PHONE 1       │            │   PHONE 2       │
+│  ┌───────────┐  │            │  ┌───────────┐  │
+│  │ React     │  │            │  │ React     │  │
+│  │ Native    │  │            │  │ Native    │  │
+│  │ App       │  │            │  │ App       │  │
+│  │           │  │            │  │           │  │
+│  │ • QR Scan │  │            │  │ • QR Scan │  │
+│  │ • MQTT    │  │            │  │ • MQTT    │  │
+│  │ • Audio   │  │            │  │ • Audio   │  │
+│  │   Player  │  │            │  │   Player  │  │
+│  └───────────┘  │            │  └───────────┘  │
+│                 │            │                 │
+│  LEFT CHANNEL   │            │  RIGHT CHANNEL  │
+└─────────────────┘            └─────────────────┘
