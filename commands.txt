@@ -1,0 +1,1 @@
+start nix terminal -> nix-shell dev.nix
