@@ -7,6 +7,7 @@
   # Use https://search.nixos.org/packages to find packages
   packages = [
     pkgs.python311Packages.conda
+    pkgs.ffmpeg-full.bin
     # pkgs.go
     # pkgs.python311
     # pkgs.python311Packages.pip
