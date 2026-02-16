@@ -1,3 +1,12 @@
+USE PYTHON LIBRARY FOR FFMPEG
+In Phase 2+, we'll add chunked streaming with FFmpeg. -> nahi karna hain
+
+phase 2 -> react native app (expo) -> phone se file aani chahiye
+while file goes to which device?
+
+{ip, device_name} -> saved linked to a channel (saved in db)
+// migrations
+
 You have a laptop and 2 phones
 
 Implement a stereo audio system such that:
