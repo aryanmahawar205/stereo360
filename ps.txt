@@ -43,3 +43,22 @@ audio file -> in stereo file (is the input)
 │                 │            │                 │
 │  LEFT CHANNEL   │            │  RIGHT CHANNEL  │
 └─────────────────┘            └─────────────────┘
+
+---- some updates ----
+
+┌────────────────────────────────────────────────────┐
+│              LAPTOP (Server)                       │
+│  ┌─────────────────────────────────────────────┐  │
+│  │  1. FFmpeg (Audio Processing)               │  │
+│  │     • Split stereo → left.wav + right.wav   │  │
+│  │     • Stream audio over HTTP                │  │
+│  │     • Real-time conversion                  │  │
+│  │                                              │  │
+│  │  2. Python Flask (HTTP Server)              │  │
+│  │     • Serve FFmpeg streams                  │  │
+│  │     • QR code generation                    │  │
+│  │                                              │  │
+│  │  3. MQTT Broker (Control)                   │  │
+│  │     • Play/Pause/Seek commands              │  │
+│  └─────────────────────────────────────────────┘  │
+└────────────────────────────────────────────────────┘
