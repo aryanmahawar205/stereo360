@@ -10,6 +10,8 @@
     pkgs.ffmpeg-full.bin
     pkgs.doas-sudo-shim
     pkgs.nano
+    pkgs.mosquitto
+    pkgs.openssh
     # pkgs.go
     # pkgs.python311
     # pkgs.python311Packages.pip
