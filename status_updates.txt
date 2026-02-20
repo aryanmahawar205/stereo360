@@ -35,5 +35,6 @@ Phase 2 will be:
     React Native app (Expo)
     QR scanner
     Connect to backend
-    Download assigned audio channel
-    Play audio
+    Push assigned audio channel
+    MQTT
+    Play audio (via MQTT requests)
