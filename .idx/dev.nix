@@ -8,6 +8,7 @@
   packages = [
     pkgs.python311Packages.conda
     pkgs.ffmpeg-full.bin
+    pkgs.doas-sudo-shim
     # pkgs.go
     # pkgs.python311
     # pkgs.python311Packages.pip
