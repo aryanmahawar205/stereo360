@@ -15,7 +15,7 @@ class Config:
     # Force IPv4 by adding connection parameters
     # This tells psycopg2 to prefer IPv4
     if 'supabase.co' in DATABASE_URL and '?' not in DATABASE_URL:
-        DATABASE_URL = DATABASE_URL + '?options=-c%20statement_timeout=300000'
+        DATABASE_URL = DATABASE_URL + '?options=-c%%20statement_timeout=300000'
     
     # Server
     HTTP_PORT = 8080
