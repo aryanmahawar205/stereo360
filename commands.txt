@@ -3,3 +3,15 @@ start nix terminal -> nix-shell dev.nix (exclusively for ollama)
 conda info --env (list your virtual environments)
 conda create --name myenv python=3.9 (create a virtual environment)
 conda activate stereo360venv (activate a virtual environment)
+
+MQTT TESTING:
+# Terminal 1: Start Mosquitto
+mosquitto -v
+
+# Terminal 2: Run MQTT server
+python mqtt_server.py
+
+# Terminal 3: Subscribe to see messages
+mosquitto_sub -h localhost -t "control/#" -v
+
+
