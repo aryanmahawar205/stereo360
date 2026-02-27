@@ -13,5 +13,3 @@ python mqtt_server.py
 
 # Terminal 3: Subscribe to see messages
 mosquitto_sub -h localhost -t "control/#" -v
-
-
