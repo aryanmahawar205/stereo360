@@ -1,0 +1,19 @@
+# Web Framework
+Flask==3.0.0
+
+# MQTT
+paho-mqtt==1.6.1
+
+# QR Code Generation
+qrcode[pil]==7.4.2
+
+# Database
+psycopg2-binary==2.9.9
+SQLAlchemy==2.0.25
+alembic==1.13.1
+
+# Environment Variables
+python-dotenv==1.0.0
+
+# Additional utilities (if needed)
+requests==2.31.0

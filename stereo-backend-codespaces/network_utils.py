@@ -1,0 +1,22 @@
+import socket
+
+def get_local_ip():
+    """
+    Get laptop's local IP address on the network
+    
+    Returns:
+        str: IP address (e.g., "192.168.1.5")
+    """
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception as e:
+        print(f"⚠️  Could not determine IP: {e}")
+        return "127.0.0.1"
+
+if __name__ == "__main__":
+    ip = get_local_ip()
+    print(f"Your laptop's IP: {ip}")

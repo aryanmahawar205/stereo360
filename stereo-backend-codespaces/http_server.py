@@ -1,0 +1,124 @@
+from flask import Flask, Response, send_file, request, jsonify
+from models import Device, get_db
+from codespaces_utils import is_codespaces
+import os
+
+class AudioServer:
+    def __init__(self, port=8080):
+        self.app = Flask(__name__)
+        self.host = '0.0.0.0'
+        self.port = port
+        self.audio_dir = "audio_output"
+        
+        self._setup_routes()
+    
+    def _setup_routes(self):
+        """Define HTTP endpoints"""
+        
+        @self.app.route('/')
+        def index():
+            env = "GitHub Codespaces" if is_codespaces() else "Local"
+            return f"""
+            <html>
+            <head><title>Stereo Audio Server</title></head>
+            <body>
+                <h1>🎵 Stereo Audio Server</h1>
+                <p>Environment: {env}</p>
+                <h2>Connected Devices:</h2>
+                <div id="devices">Loading...</div>
+                <script>
+                    fetch('/api/devices')
+                        .then(r => r.json())
+                        .then(data => {{
+                            document.getElementById('devices').innerHTML = 
+                                data.devices.map(d => 
+                                    `<p>${{d.device_name}} (${{d.channel}}) - ${{d.ip_address}}</p>`
+                                ).join('');
+                        }});
+                </script>
+            </body>
+            </html>
+            """
+        
+        @self.app.route('/api/register', methods=['POST'])
+        def register_device():
+            """Register device and assign channel"""
+            data = request.json
+            device_name = data.get('device_name', 'Unknown Device')
+            ip_address = data.get('ip_address') or request.remote_addr
+            
+            db = get_db()
+            try:
+                existing = db.query(Device).filter_by(ip_address=ip_address).first()
+                if existing:
+                    print(f"📱 Device reconnected: {existing.device_name}")
+                    return jsonify({
+                        'channel': existing.channel,
+                        'device_id': existing.id,
+                        'message': 'Welcome back!'
+                    })
+                
+                device_count = db.query(Device).count()
+                
+                if device_count == 0:
+                    channel = 'left'
+                elif device_count == 1:
+                    channel = 'right'
+                else:
+                    return jsonify({'error': 'Max 2 devices allowed'}), 400
+                
+                device = Device(
+                    ip_address=ip_address,
+                    device_name=device_name,
+                    channel=channel
+                )
+                db.add(device)
+                db.commit()
+                
+                print(f"✅ Registered: {device_name} → {channel} channel")
+                
+                return jsonify({
+                    'channel': channel,
+                    'device_id': device.id,
+                    'message': f'You are the {channel} speaker!'
+                })
+                
+            finally:
+                db.close()
+        
+        @self.app.route('/api/devices', methods=['GET'])
+        def list_devices():
+            """Get all connected devices"""
+            db = get_db()
+            try:
+                devices = db.query(Device).all()
+                return jsonify({
+                    'devices': [d.to_dict() for d in devices],
+                    'count': len(devices)
+                })
+            finally:
+                db.close()
+        
+        @self.app.route('/audio/<channel>')
+        def stream_audio(channel):
+            """Stream audio file"""
+            if channel not in ['left', 'right']:
+                return "Invalid channel", 400
+            
+            filename = f"{channel}_channel.wav"
+            filepath = os.path.join(self.audio_dir, filename)
+            
+            if not os.path.exists(filepath):
+                return f"❌ Error: {filename} not found", 404
+            
+            return send_file(filepath, mimetype='audio/wav')
+    
+    def run(self):
+        """Start the HTTP server"""
+        if is_codespaces():
+            print(f"🌐 Starting HTTP server in Codespaces on port {self.port}")
+            print(f"   Codespaces will create public forwarded URL automatically")
+        else:
+            print(f"🌐 Starting HTTP server on {self.host}:{self.port}")
+        
+        self.app.run(host=self.host, port=self.port, threaded=True, debug=False)

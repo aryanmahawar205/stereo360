@@ -1,0 +1,38 @@
+# Environment variables
+.env
+
+# Python
+*.pyc
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+stereo360venv/
+
+# Audio files
+audio_input/*.mp3
+audio_input/*.wav
+audio_output/*.wav
+
+# QR codes
+qr_code.png
+
+# Database
+*.db
+*.sqlite3
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Alembic
+migrations/versions/*.pyc
