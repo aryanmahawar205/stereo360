@@ -34,6 +34,10 @@ class AudioServer:
                                 data.devices.map(d => 
                                     `<p>${{d.device_name}} (${{d.channel}}) - ${{d.ip_address}}</p>`
                                 ).join('');
+                        }})
+                        .catch(err => {{
+                            document.getElementById('devices').innerHTML = "❌ Error loading devices";
+                            console.error(err);
                         }});
                 </script>
             </body>
@@ -43,48 +47,61 @@ class AudioServer:
         @self.app.route('/api/register', methods=['POST'])
         def register_device():
             """Register device and assign channel"""
-            data = request.json
-            device_name = data.get('device_name', 'Unknown Device')
-            ip_address = data.get('ip_address') or request.remote_addr
-            
-            db = get_db()
             try:
-                existing = db.query(Device).filter_by(ip_address=ip_address).first()
-                if existing:
-                    print(f"📱 Device reconnected: {existing.device_name}")
+                # ✅ SAFE JSON parsing (prevents crash)
+                data = request.get_json(silent=True) or {}
+
+                print("📥 Incoming register request:", data)
+
+                device_name = data.get('device_name', 'Unknown Device')
+                ip_address = data.get('ip_address') or request.remote_addr
+                
+                db = get_db()
+                try:
+                    existing = db.query(Device).filter_by(ip_address=ip_address).first()
+                    if existing:
+                        print(f"📱 Device reconnected: {existing.device_name}")
+                        return jsonify({
+                            'channel': existing.channel,
+                            'device_id': existing.id,
+                            'message': 'Welcome back!'
+                        })
+                    
+                    device_count = db.query(Device).count()
+                    
+                    if device_count == 0:
+                        channel = 'left'
+                    elif device_count == 1:
+                        channel = 'right'
+                    else:
+                        return jsonify({'error': 'Max 2 devices allowed'}), 400
+                    
+                    device = Device(
+                        ip_address=ip_address,
+                        device_name=device_name,
+                        channel=channel
+                    )
+                    db.add(device)
+                    db.commit()
+                    
+                    print(f"✅ Registered: {device_name} → {channel} channel")
+                    
                     return jsonify({
-                        'channel': existing.channel,
-                        'device_id': existing.id,
-                        'message': 'Welcome back!'
+                        'channel': channel,
+                        'device_id': device.id,
+                        'message': f'You are the {channel} speaker!'
                     })
-                
-                device_count = db.query(Device).count()
-                
-                if device_count == 0:
-                    channel = 'left'
-                elif device_count == 1:
-                    channel = 'right'
-                else:
-                    return jsonify({'error': 'Max 2 devices allowed'}), 400
-                
-                device = Device(
-                    ip_address=ip_address,
-                    device_name=device_name,
-                    channel=channel
-                )
-                db.add(device)
-                db.commit()
-                
-                print(f"✅ Registered: {device_name} → {channel} channel")
-                
+                    
+                finally:
+                    db.close()
+
+            except Exception as e:
+                # ✅ VERY IMPORTANT: prevents empty response
+                print("❌ SERVER ERROR in /api/register:", str(e))
                 return jsonify({
-                    'channel': channel,
-                    'device_id': device.id,
-                    'message': f'You are the {channel} speaker!'
-                })
-                
-            finally:
-                db.close()
+                    'error': 'Internal server error',
+                    'details': str(e)
+                }), 500
         
         @self.app.route('/api/devices', methods=['GET'])
         def list_devices():
@@ -96,22 +113,31 @@ class AudioServer:
                     'devices': [d.to_dict() for d in devices],
                     'count': len(devices)
                 })
+            except Exception as e:
+                print("❌ SERVER ERROR in /api/devices:", str(e))
+                return jsonify({'error': str(e)}), 500
             finally:
                 db.close()
         
         @self.app.route('/audio/<channel>')
         def stream_audio(channel):
             """Stream audio file"""
-            if channel not in ['left', 'right']:
-                return "Invalid channel", 400
-            
-            filename = f"{channel}_channel.wav"
-            filepath = os.path.join(self.audio_dir, filename)
-            
-            if not os.path.exists(filepath):
-                return f"❌ Error: {filename} not found", 404
-            
-            return send_file(filepath, mimetype='audio/wav')
+            try:
+                if channel not in ['left', 'right']:
+                    return jsonify({'error': 'Invalid channel'}), 400
+                
+                filename = f"{channel}_channel.wav"
+                filepath = os.path.join(self.audio_dir, filename)
+                
+                if not os.path.exists(filepath):
+                    print(f"❌ File not found: {filepath}")
+                    return jsonify({'error': f'{filename} not found'}), 404
+                
+                return send_file(filepath, mimetype='audio/wav')
+
+            except Exception as e:
+                print("❌ SERVER ERROR in /audio:", str(e))
+                return jsonify({'error': str(e)}), 500
     
     def run(self):
         """Start the HTTP server"""

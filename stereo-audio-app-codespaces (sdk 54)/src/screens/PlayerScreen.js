@@ -5,7 +5,8 @@ import apiService from '../services/api';
 import mqttService from '../services/mqtt';
 import Controls from '../components/Controls';
 
-export default function PlayerScreen({ connectionInfo, deviceInfo }) {
+export default function PlayerScreen({ route, navigation }) {
+  const { connectionInfo, deviceInfo } = route.params;
   const [sound, setSound] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(true);

@@ -1,76 +1,85 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Button, Alert } from 'react-native';
-// import { BarCodeScanner } from 'expo-barcode-scanner';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import apiService from '../services/api';
 
-export default function QRScanScreen({ onScanSuccess }) {
-  const [hasPermission, setHasPermission] = useState(null);
+export default function QRScanScreen({ navigation }) {
+  const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      const { status } = await BarCodeScanner.requestPermissionsAsync();
-      setHasPermission(status === 'granted');
-    })();
-  }, []);
+  if (!permission) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.message}>Loading camera...</Text>
+      </View>
+    );
+  }
 
-  const handleBarCodeScanned = ({ type, data }) => {
+  if (!permission.granted) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.message}>Camera permission is needed</Text>
+        <TouchableOpacity style={styles.permissionButton} onPress={requestPermission}>
+          <Text style={styles.permissionButtonText}>Grant Permission</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const handleBarcodeScanned = async ({ data }) => {
+    if (scanned) return;
     setScanned(true);
-    
+
     try {
       const connectionInfo = JSON.parse(data);
-      console.log('QR Scanned:', connectionInfo);
-      
+      console.log('✅ QR Scanned:', connectionInfo);
+
       if (!connectionInfo.http_url || !connectionInfo.mqtt_broker) {
         Alert.alert('Invalid QR Code', 'Missing connection information');
         setScanned(false);
         return;
       }
-      
-      onScanSuccess(connectionInfo);
-      
+
+      // Set API base URL
+      apiService.setBaseURL(connectionInfo.http_url);
+
+      // Register device
+      console.log('📡 Registering device...');
+      const deviceInfo = await apiService.registerDevice('My iPhone');
+      console.log('✅ Device registered:', deviceInfo);
+
+      // Navigate to Player
+      navigation.navigate('Player', {
+        connectionInfo,
+        deviceInfo,
+      });
     } catch (error) {
-      console.error('QR Parse Error:', error);
-      Alert.alert('Invalid QR Code', 'Could not parse connection info');
+      console.error('❌ Error:', error);
+      Alert.alert('Connection Error', error.message);
       setScanned(false);
     }
   };
-
-  if (hasPermission === null) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.message}>Requesting camera permission...</Text>
-      </View>
-    );
-  }
-  
-  if (hasPermission === false) {
-    return (
-      <View style={styles.container}>
-        <Text style={styles.message}>No access to camera</Text>
-        <Text style={styles.submessage}>Please enable camera in Settings</Text>
-      </View>
-    );
-  }
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Scan QR Code</Text>
       <Text style={styles.subtitle}>Point camera at laptop screen</Text>
-      
-      <BarCodeScanner
-        onBarCodeScanned={scanned ? undefined : handleBarCodeScanned}
+
+      <CameraView
         style={StyleSheet.absoluteFillObject}
+        barcodeScannerSettings={{
+          barcodeTypes: ['qr'],
+        }}
+        onBarcodeScanned={scanned ? undefined : handleBarcodeScanned}
       />
-      
+
       {scanned && (
-        <View style={styles.buttonContainer}>
-          <Button 
-            title="Tap to Scan Again" 
-            onPress={() => setScanned(false)}
-            color="#007AFF"
-          />
-        </View>
+        <TouchableOpacity
+          style={styles.scanAgainButton}
+          onPress={() => setScanned(false)}
+        >
+          <Text style={styles.scanAgainText}>Tap to Scan Again</Text>
+        </TouchableOpacity>
       )}
     </View>
   );
@@ -86,10 +95,9 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    marginBottom: 10,
     position: 'absolute',
     top: 100,
-    zIndex: 1,
+    zIndex: 10,
     color: 'white',
     backgroundColor: 'rgba(0,0,0,0.7)',
     padding: 15,
@@ -99,7 +107,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     position: 'absolute',
     top: 150,
-    zIndex: 1,
+    zIndex: 10,
     color: 'white',
     backgroundColor: 'rgba(0,0,0,0.7)',
     padding: 10,
@@ -108,17 +116,31 @@ const styles = StyleSheet.create({
   message: {
     fontSize: 18,
     color: 'white',
-    marginBottom: 10,
+    marginBottom: 20,
   },
-  submessage: {
-    fontSize: 14,
-    color: '#ccc',
+  permissionButton: {
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 30,
+    paddingVertical: 15,
+    borderRadius: 10,
   },
-  buttonContainer: {
+  permissionButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  scanAgainButton: {
     position: 'absolute',
     bottom: 100,
     backgroundColor: 'white',
-    padding: 10,
+    paddingHorizontal: 30,
+    paddingVertical: 15,
     borderRadius: 10,
+    zIndex: 10,
+  },
+  scanAgainText: {
+    color: '#000',
+    fontSize: 16,
+    fontWeight: 'bold',
   },
 });

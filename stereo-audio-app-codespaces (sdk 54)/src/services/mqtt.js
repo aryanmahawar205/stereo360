@@ -1,3 +1,8 @@
+import { Buffer } from 'buffer';
+import process from 'process';
+global.Buffer = Buffer;
+global.process = process;
+
 import mqtt from 'mqtt';
 
 class MQTTService {
@@ -16,12 +21,13 @@ class MQTTService {
         clientId: `phone_${Math.random().toString(16).substr(2, 8)}`,
         clean: true,
         reconnectPeriod: 1000,
+        connectTimeout: 10000,
       });
 
       this.client.on('connect', () => {
         console.log('✅ MQTT Connected!');
         this.connected = true;
-        
+
         this.client.subscribe('stereo360/control/#', (err) => {
           if (err) {
             console.error('❌ Subscribe error:', err);
@@ -29,7 +35,7 @@ class MQTTService {
             console.log('✅ Subscribed to stereo360/control/*');
           }
         });
-        
+
         resolve();
       });
 
@@ -42,7 +48,7 @@ class MQTTService {
         try {
           const data = JSON.parse(message.toString());
           console.log(`📥 MQTT: ${topic}`, data);
-          
+
           const shortTopic = topic.replace('stereo360/', '');
           if (this.messageHandlers[shortTopic]) {
             this.messageHandlers[shortTopic](data);

@@ -8,13 +8,13 @@ class APIService {
 
   setBaseURL(url) {
     this.baseURL = url.replace(/\/$/, '');
-    console.log('API Base URL:', this.baseURL);
+    console.log('🌐 API Base URL:', this.baseURL);
   }
 
   async registerDevice(deviceName) {
     try {
-      console.log(`Registering device: ${deviceName}`);
-      
+      console.log(`📡 Registering device: ${deviceName}`);
+
       const response = await fetch(`${this.baseURL}/api/register`, {
         method: 'POST',
         headers: {
@@ -25,17 +25,32 @@ class APIService {
         }),
       });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Registration failed');
+      // ✅ Read raw response first (prevents crash)
+      const text = await response.text();
+
+      console.log('🌐 STATUS:', response.status);
+      console.log('🌐 RAW RESPONSE:', text);
+
+      let data = null;
+
+      // ✅ Safe JSON parsing
+      try {
+        data = text ? JSON.parse(text) : null;
+      } catch (err) {
+        console.error('❌ JSON parse failed:', err);
+        throw new Error('Invalid JSON response from server');
       }
 
-      const data = await response.json();
+      // ✅ Handle HTTP errors
+      if (!response.ok) {
+        throw new Error(data?.error || 'Registration failed');
+      }
+
       this.deviceInfo = data;
-      
+
       console.log('✅ Registered:', data);
       return data;
-      
+
     } catch (error) {
       console.error('❌ Registration error:', error);
       throw error;
@@ -45,25 +60,35 @@ class APIService {
   async downloadAudio(channel) {
     try {
       const audioURL = `${this.baseURL}/audio/${channel}`;
-      const fileUri = FileSystem.documentDirectory + `${channel}_channel.wav`;
-      
-      console.log(`📥 Downloading ${channel} channel from ${audioURL}...`);
-      
+      const fileUri = `${FileSystem.documentDirectory}${channel}_channel.wav`;
+
+      console.log(`📥 Downloading ${channel} channel...`);
+      console.log(`📥 From: ${audioURL}`);
+      console.log(`📥 To: ${fileUri}`);
+
       const downloadResumable = FileSystem.createDownloadResumable(
         audioURL,
         fileUri,
         {},
         (downloadProgress) => {
-          const progress = downloadProgress.totalBytesWritten / downloadProgress.totalBytesExpectedToWrite;
-          console.log(`📊 Download progress: ${(progress * 100).toFixed(0)}%`);
+          const progress =
+            downloadProgress.totalBytesWritten /
+            downloadProgress.totalBytesExpectedToWrite;
+
+          console.log(`📊 Progress: ${(progress * 100).toFixed(0)}%`);
         }
       );
 
       const result = await downloadResumable.downloadAsync();
+
+      if (!result || !result.uri) {
+        throw new Error('Download failed: No file URI');
+      }
+
       console.log('✅ Downloaded to:', result.uri);
-      
+
       return result.uri;
-      
+
     } catch (error) {
       console.error('❌ Download error:', error);
       throw error;
