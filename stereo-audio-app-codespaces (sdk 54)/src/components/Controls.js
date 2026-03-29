@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import mqttService from '../services/mqtt';
 
-export default function Controls({ sound, isPlaying }) {
+export default function Controls({ sound, isPlaying, isMqttConnected, onLocalPlay, onLocalPause }) {
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
 
@@ -21,35 +21,51 @@ export default function Controls({ sound, isPlaying }) {
   }, [sound]);
 
   const handlePlay = () => {
-    mqttService.publish('control/play', {
-      command: 'play',
-      timestamp: Date.now() / 1000,
-    });
+    onLocalPlay?.();
+    if (isMqttConnected) {
+      mqttService.publish('control/play', {
+        command: 'play',
+        timestamp: Date.now() / 1000,
+      });
+    }
   };
 
   const handlePause = () => {
-    mqttService.publish('control/pause', {
-      command: 'pause',
-      timestamp: Date.now() / 1000,
-    });
+    onLocalPause?.();
+    if (isMqttConnected) {
+      mqttService.publish('control/pause', {
+        command: 'pause',
+        timestamp: Date.now() / 1000,
+      });
+    }
   };
 
-  const handleSeekForward = () => {
+  const handleSeekForward = async () => {
     const newPosition = Math.min(position + 10000, duration);
-    mqttService.publish('control/seek', {
-      command: 'seek',
-      position_ms: newPosition,
-      timestamp: Date.now() / 1000,
-    });
+    if (sound) {
+      await sound.setPositionAsync(newPosition);
+    }
+    if (isMqttConnected) {
+      mqttService.publish('control/seek', {
+        command: 'seek',
+        position_ms: newPosition,
+        timestamp: Date.now() / 1000,
+      });
+    }
   };
 
-  const handleSeekBackward = () => {
+  const handleSeekBackward = async () => {
     const newPosition = Math.max(position - 10000, 0);
-    mqttService.publish('control/seek', {
-      command: 'seek',
-      position_ms: newPosition,
-      timestamp: Date.now() / 1000,
-    });
+    if (sound) {
+      await sound.setPositionAsync(newPosition);
+    }
+    if (isMqttConnected) {
+      mqttService.publish('control/seek', {
+        command: 'seek',
+        position_ms: newPosition,
+        timestamp: Date.now() / 1000,
+      });
+    }
   };
 
   const formatTime = (millis) => {

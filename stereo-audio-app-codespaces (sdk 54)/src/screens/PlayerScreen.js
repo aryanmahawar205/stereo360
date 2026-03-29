@@ -11,6 +11,7 @@ export default function PlayerScreen({ route, navigation }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [showControls, setShowControls] = useState(false);
+  const [isMqttConnected, setIsMqttConnected] = useState(false);
   const audioUri = useRef(null);
 
   useEffect(() => {
@@ -19,7 +20,9 @@ export default function PlayerScreen({ route, navigation }) {
       if (sound) {
         sound.unloadAsync();
       }
-      mqttService.disconnect();
+      if (isMqttConnected) {
+        mqttService.disconnect();
+      }
     };
   }, []);
 
@@ -40,19 +43,33 @@ export default function PlayerScreen({ route, navigation }) {
         { uri: audioUri.current },
         { shouldPlay: false }
       );
+
+      audioSound.setOnPlaybackStatusUpdate((status) => {
+        if (!status.isLoaded) return;
+        setIsPlaying(status.isPlaying);
+        if (status.didJustFinish) {
+          setIsPlaying(false);
+        }
+      });
       
       setSound(audioSound);
       console.log('✅ Audio loaded');
-      
-      await mqttService.connect(
-        connectionInfo.mqtt_broker, 
-        connectionInfo.mqtt_port
-      );
-      
-      mqttService.subscribe('control/play', handlePlayCommand);
-      mqttService.subscribe('control/pause', handlePauseCommand);
-      mqttService.subscribe('control/seek', handleSeekCommand);
-      mqttService.subscribe('control/speed', handleSpeedCommand);
+
+      try {
+        await mqttService.connect(
+          connectionInfo.mqtt_broker, 
+          connectionInfo.mqtt_port
+        );
+        mqttService.subscribe('control/play', handlePlayCommand);
+        mqttService.subscribe('control/pause', handlePauseCommand);
+        mqttService.subscribe('control/seek', handleSeekCommand);
+        mqttService.subscribe('control/speed', handleSpeedCommand);
+        setIsMqttConnected(true);
+        console.log('✅ MQTT connected; sync mode active');
+      } catch (mqttError) {
+        setIsMqttConnected(false);
+        console.warn('⚠️ MQTT connect failed (local-only fallback):', mqttError.message || mqttError);
+      }
       
       setIsLoading(false);
       console.log('✅ Setup complete!');
@@ -63,20 +80,45 @@ export default function PlayerScreen({ route, navigation }) {
     }
   };
 
-  const handlePlayCommand = async (data) => {
-    console.log('▶️ Play command received');
-    if (sound) {
+  const playAudio = async () => {
+    if (!sound) return;
+    try {
+      const status = await sound.getStatusAsync();
+      if (!status.isLoaded) {
+        console.warn('⚠️ Cannot play: audio not loaded');
+        return;
+      }
+      const isTrackEnded = status.didJustFinish || (status.positionMillis >= (status.durationMillis || 0));
+      if (isTrackEnded) {
+        await sound.setPositionAsync(0);
+      }
       await sound.playAsync();
       setIsPlaying(true);
+      console.log('▶️ Local play success');
+    } catch (error) {
+      console.error('❌ Local play error:', error);
     }
+  };
+
+  const pauseAudio = async () => {
+    if (!sound) return;
+    try {
+      await sound.pauseAsync();
+      setIsPlaying(false);
+      console.log('⏸️ Local pause success');
+    } catch (error) {
+      console.error('❌ Local pause error:', error);
+    }
+  };
+
+  const handlePlayCommand = async (data) => {
+    console.log('▶️ Play command received');
+    await playAudio();
   };
 
   const handlePauseCommand = async (data) => {
     console.log('⏸️ Pause command received');
-    if (sound) {
-      await sound.pauseAsync();
-      setIsPlaying(false);
-    }
+    await pauseAudio();
   };
 
   const handleSeekCommand = async (data) => {
@@ -122,8 +164,17 @@ export default function PlayerScreen({ route, navigation }) {
             {isPlaying ? '▶️ Playing' : '⏸️ Ready'}
           </Text>
           <Text style={styles.infoText}>
-            Connected to MQTT broker
+            {isMqttConnected ? 'Connected to MQTT broker' : 'MQTT unavailable — using local play/pause'}
           </Text>
+        </View>
+
+        <View style={styles.localControlRow}>
+          <TouchableOpacity style={styles.controlButton} onPress={playAudio}>
+            <Text style={styles.controlButtonText}>▶️ Play (local)</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.controlButton} onPress={pauseAudio}>
+            <Text style={styles.controlButtonText}>⏸️ Pause (local)</Text>
+          </TouchableOpacity>
         </View>
 
         <TouchableOpacity
@@ -140,7 +191,10 @@ export default function PlayerScreen({ route, navigation }) {
             <Controls
               sound={sound}
               isPlaying={isPlaying}
+              isMqttConnected={isMqttConnected}
               onPlayStateChange={setIsPlaying}
+              onLocalPlay={playAudio}
+              onLocalPause={pauseAudio}
             />
           </View>
         )}
@@ -214,6 +268,23 @@ const styles = StyleSheet.create({
   statusContainer: {
     alignItems: 'center',
     marginBottom: 20,
+  },
+  localControlRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    width: '100%',
+    marginBottom: 15,
+  },
+  controlButton: {
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 10,
+  },
+  controlButtonText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '600',
   },
   statusText: {
     fontSize: 20,

@@ -1,3 +1,4 @@
+import os
 from qr_generator import QRGenerator
 from ffmpeg_processor import FFmpegProcessor
 from http_server import AudioServer
@@ -64,16 +65,27 @@ def main():
     print("   p - Play")
     print("   s - Pause")
     print("   q - Quit")
-    
     print("\n" + "="*70)
     print("[6/6] Ready for connections!")
     print("="*70 + "\n")
-    
+
+    if os.getenv('NO_INTERACTIVE') == '1':
+        print('🛠️ Running in NO_INTERACTIVE mode, skipping command loop.')
+        try:
+            while True:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            print("\n👋 Shutting down...")
+            mqtt_server.disconnect()
+        return
+
     # Interactive control loop
     try:
         while True:
             cmd = input("Command (p/s/q): ").strip().lower()
-            
+
             if cmd == 'p':
                 mqtt_server.publish_play()
             elif cmd == 's':
@@ -82,10 +94,10 @@ def main():
                 break
             else:
                 print("Commands: p=play, s=pause, q=quit")
-    
+
     except KeyboardInterrupt:
         print("\n")
-    
+
     finally:
         print("\n👋 Shutting down...")
         mqtt_server.disconnect()

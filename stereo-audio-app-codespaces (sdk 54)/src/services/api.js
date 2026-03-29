@@ -11,9 +11,9 @@ class APIService {
     console.log('🌐 API Base URL:', this.baseURL);
   }
 
-  async registerDevice(deviceName) {
+  async registerDevice(deviceName, deviceId) {
     try {
-      console.log(`📡 Registering device: ${deviceName}`);
+      console.log(`📡 Registering device: ${deviceName} (${deviceId})`);
 
       const response = await fetch(`${this.baseURL}/api/register`, {
         method: 'POST',
@@ -22,6 +22,7 @@ class APIService {
         },
         body: JSON.stringify({
           device_name: deviceName,
+          device_id: deviceId,
         }),
       });
 

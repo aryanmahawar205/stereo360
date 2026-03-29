@@ -66,16 +66,17 @@ class AudioServer:
                 print("📥 Incoming register request:", data)
 
                 device_name = data.get('device_name', 'Unknown Device')
+                device_id = data.get('device_id') or request.remote_addr
                 ip_address = data.get('ip_address') or request.remote_addr
                 
                 db = get_db()
                 try:
-                    existing = db.query(Device).filter_by(ip_address=ip_address).first()
+                    existing = db.query(Device).filter_by(device_id=device_id).first()
                     if existing:
                         print(f"📱 Device reconnected: {existing.device_name}")
                         return jsonify({
                             'channel': existing.channel,
-                            'device_id': existing.id,
+                            'device_id': existing.device_id,
                             'message': 'Welcome back!'
                         })
                     
@@ -89,6 +90,7 @@ class AudioServer:
                         return jsonify({'error': 'Max 2 devices allowed'}), 400
                     
                     device = Device(
+                        device_id=device_id,
                         ip_address=ip_address,
                         device_name=device_name,
                         channel=channel
@@ -100,7 +102,7 @@ class AudioServer:
                     
                     return jsonify({
                         'channel': channel,
-                        'device_id': device.id,
+                        'device_id': device.device_id,
                         'message': f'You are the {channel} speaker!'
                     })
                     

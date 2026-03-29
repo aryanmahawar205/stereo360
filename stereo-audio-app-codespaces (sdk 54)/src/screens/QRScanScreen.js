@@ -26,6 +26,10 @@ export default function QRScanScreen({ navigation }) {
     );
   }
 
+  const generateDeviceId = () => {
+    return `device_${Math.random().toString(16).slice(2)}_${Date.now()}`;
+  };
+
   const handleBarcodeScanned = async ({ data }) => {
     if (scanned) return;
     setScanned(true);
@@ -45,8 +49,9 @@ export default function QRScanScreen({ navigation }) {
       apiService.setBaseURL(connectionInfo.http_url);
 
       // Register device
-      console.log('📡 Registering device...');
-      const deviceInfo = await apiService.registerDevice('My iPhone');
+      const deviceId = generateDeviceId();
+      console.log('📡 Registering device...', deviceId);
+      const deviceInfo = await apiService.registerDevice('My iPhone', deviceId);
       console.log('✅ Device registered:', deviceInfo);
 
       // Navigate to Player
