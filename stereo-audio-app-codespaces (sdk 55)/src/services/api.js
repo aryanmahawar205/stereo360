@@ -25,8 +25,15 @@ class APIService {
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Registration failed');
+        let errorText;
+        try {
+          const errorJson = await response.json();
+          errorText = errorJson.error || JSON.stringify(errorJson);
+        } catch (err) {
+          errorText = await response.text();
+        }
+        console.error(`API register failed status=${response.status}`, errorText);
+        throw new Error(`Registration failed (${response.status}): ${errorText}`);
       }
 
       const data = await response.json();

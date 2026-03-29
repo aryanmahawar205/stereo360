@@ -14,8 +14,10 @@ class MQTTService {
 
   connect(broker, port = 1883) {
     return new Promise((resolve, reject) => {
-      const brokerURL = `mqtt://${broker}:${port}`;
-      console.log('🔌 Connecting to MQTT:', brokerURL);
+      const wsPort = port === 1883 ? 8000 : port;
+      const protocol = wsPort === 8884 ? 'wss' : 'ws';
+      const brokerURL = `${protocol}://${broker}:${wsPort}/mqtt`;
+      console.log('🔌 Connecting to MQTT (WebSocket):', brokerURL);
 
       this.client = mqtt.connect(brokerURL, {
         clientId: `phone_${Math.random().toString(16).substr(2, 8)}`,
@@ -59,8 +61,16 @@ class MQTTService {
       });
 
       this.client.on('close', () => {
-        console.log('🔌 MQTT connection closed');
+        console.log('🔌 MQTT connection closed: socket closed or broker disconnected');
         this.connected = false;
+      });
+
+      this.client.on('offline', () => {
+        console.warn('⚠️ MQTT offline event: network unavailable or broker unreachable');
+      });
+
+      this.client.on('reconnect', () => {
+        console.log('🔄 MQTT reconnect attempt');
       });
     });
   }

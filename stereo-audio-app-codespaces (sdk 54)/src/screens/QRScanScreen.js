@@ -32,6 +32,7 @@ export default function QRScanScreen({ navigation }) {
 
     try {
       const connectionInfo = JSON.parse(data);
+      console.log('📱 QR Data:', data);
       console.log('✅ QR Scanned:', connectionInfo);
 
       if (!connectionInfo.http_url || !connectionInfo.mqtt_broker) {

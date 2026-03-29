@@ -14,6 +14,18 @@ class AudioServer:
     
     def _setup_routes(self):
         """Define HTTP endpoints"""
+
+        @self.app.before_request
+        def log_request_info():
+            print(f"➡️ Request: {request.method} {request.path} from {request.remote_addr}")
+            print(f"   Headers: {dict(request.headers)}")
+            if request.data:
+                print(f"   Body: {request.get_data(as_text=True)}")
+
+        @self.app.after_request
+        def log_response_info(response):
+            print(f"⬅️ Response for {request.path}: {response.status_code}")
+            return response
         
         @self.app.route('/')
         def index():
